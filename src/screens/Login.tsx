@@ -8,6 +8,7 @@ import PrimaryButton from '../components/PrimaryButton';
 import { useAuth } from '../context/AuthContext';
 import { validateEmail, validatePassword } from '../utils/validation';
 import type { AuthStackParamList } from '../types';
+import KeyboardScreen from '../components/KeyboardScreen';
 
 type NavProp = StackNavigationProp<AuthStackParamList, 'Login'>;
 
@@ -47,6 +48,9 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [fieldError, setFieldError] = useState<string | null>(null);
 
+  const isFormValid =
+    validateEmail(email).valid && validatePassword(password).valid;
+
   const handleSubmit = useCallback(async () => {
     clearError();
     setFieldError(null);
@@ -64,33 +68,47 @@ export default function Login() {
   }, [email, password, signIn, clearError]);
 
   return (
-    <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-      <View style={styles.container}>
-        <Text style={styles.title}>Log in</Text>
-        {(error || fieldError) ? (
-          <Text style={styles.error}>{fieldError ?? error ?? ''}</Text>
-        ) : null}
-        <InputField
-          label="Email"
-          value={email}
-          onChangeText={setEmail}
-          placeholder="you@example.com"
-          keyboardType="email-address"
-          autoCapitalize="none"
-          autoCorrect={false}
-        />
-        <InputField
-          label="Password"
-          value={password}
-          onChangeText={setPassword}
-          placeholder="••••••••"
-          secureTextEntry
-        />
-        <PrimaryButton title={loading ? 'Signing in…' : 'Log in'} onPress={handleSubmit} disabled={loading} />
-        <Text style={styles.link} onPress={() => navigation.navigate('Signup')}>
-          Don’t have an account? Sign up
-        </Text>
-      </View>
-    </ScrollView>
+    <KeyboardScreen>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={styles.container}>
+          <Text style={styles.title}>Log in</Text>
+          {(error || fieldError) ? (
+            <Text style={styles.error}>
+              {fieldError ?? error ?? 'Unable to log in. Please try again.'}
+            </Text>
+          ) : null}
+          <InputField
+            label="Email"
+            value={email}
+            onChangeText={setEmail}
+            placeholder="you@example.com"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+          <InputField
+            label="Password"
+            value={password}
+            onChangeText={setPassword}
+            placeholder="••••••••"
+            secureTextEntry
+          />
+          <PrimaryButton
+            title={loading ? 'Signing in…' : 'Log in'}
+            onPress={handleSubmit}
+            disabled={loading || !isFormValid}
+          />
+          <Text
+            style={styles.link}
+            onPress={() => navigation.navigate('Signup')}
+          >
+            Don’t have an account? Sign up
+          </Text>
+        </View>
+      </ScrollView>
+    </KeyboardScreen>
   );
 }

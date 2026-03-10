@@ -30,7 +30,6 @@ import Card from '../components/Card';
 import InputField from '../components/InputField';
 import PrimaryButton from '../components/PrimaryButton';
 import SecondaryButton from '../components/SecondaryButton';
-import LoadingSpinner from '../components/LoadingSpinner';
 import ErrorView from '../components/ErrorView';
 import { colors, spacing, typography } from '../theme/theme';
 
@@ -85,9 +84,13 @@ export default function WorkoutLoggerScreen() {
   }, []);
 
   const nameToSave = workoutName.trim() || DEFAULT_WORKOUT_NAME;
-  const nameValid = validateWorkoutName(workoutName.trim() || DEFAULT_WORKOUT_NAME);
+  const nameValid = validateWorkoutName(nameToSave);
 
-  const entriesValid = entries.every((e) => {
+  const completeRows = entries.filter(
+    (e) => e.exerciseName.trim() && e.reps.trim() && e.weight.trim()
+  );
+  const hasAtLeastOneEntry = completeRows.length > 0;
+  const allCompleteRowsValid = hasAtLeastOneEntry && completeRows.every((e) => {
     return (
       validateExerciseName(e.exerciseName).valid &&
       validateSetNumber(e.setNumber).valid &&
@@ -96,9 +99,7 @@ export default function WorkoutLoggerScreen() {
       validateRestSeconds(e.restSeconds).valid
     );
   });
-
-  const hasAtLeastOneEntry = entries.length > 0 && entries.some((e) => e.exerciseName.trim() && e.reps.trim() && e.weight.trim());
-  const canSave = nameValid.valid && entriesValid && hasAtLeastOneEntry && !saving && uid;
+  const canSave = nameValid.valid && allCompleteRowsValid && !saving && uid;
 
   const handleSave = async () => {
     if (!uid || !canSave) return;

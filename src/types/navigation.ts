@@ -8,6 +8,8 @@ import type { MealType } from './domain';
 export type RootStackParamList = {
   MainTabs: undefined;
   AICoach: undefined;
+  Settings: undefined;
+  GoalSetup: undefined;
   AddFood: {
     initialMealType?: MealType;
     mealId?: string;

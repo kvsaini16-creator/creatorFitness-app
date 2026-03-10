@@ -20,6 +20,24 @@ export function todayDateKey(): string {
   return toDateKey(new Date());
 }
 
+/** Last 7 days dateKeys (oldest first). Inclusive of today. */
+export function getLast7DateKeys(): string[] {
+  const keys: string[] = [];
+  const today = new Date();
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(today);
+    d.setDate(d.getDate() - i);
+    keys.push(toDateKey(d));
+  }
+  return keys;
+}
+
+/** Date range for last 7 days (fromDateKey, toDateKey). */
+export function last7DaysRange(): { fromDateKey: string; toDateKey: string } {
+  const keys = getLast7DateKeys();
+  return { fromDateKey: keys[0], toDateKey: keys[keys.length - 1] };
+}
+
 /** ISO string for createdAt/updatedAt (client-generated). */
 export function nowISO(): string {
   return new Date().toISOString();

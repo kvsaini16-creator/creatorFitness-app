@@ -8,6 +8,7 @@ import PrimaryButton from '../components/PrimaryButton';
 import { useAuth } from '../context/AuthContext';
 import { validateEmail, validatePassword, validateDisplayName } from '../utils/validation';
 import type { AuthStackParamList } from '../types';
+import KeyboardScreen from '../components/KeyboardScreen';
 
 type NavProp = StackNavigationProp<AuthStackParamList, 'Signup'>;
 
@@ -47,6 +48,11 @@ export default function Signup() {
   const [password, setPassword] = useState('');
   const [fieldError, setFieldError] = useState<string | null>(null);
 
+  const isFormValid =
+    validateDisplayName(displayName).valid &&
+    validateEmail(email).valid &&
+    validatePassword(password).valid;
+
   const handleSubmit = useCallback(async () => {
     clearError();
     setFieldError(null);
@@ -69,44 +75,54 @@ export default function Signup() {
   }, [displayName, email, password, signUp, clearError]);
 
   return (
-    <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
-      <View style={styles.container}>
-        <Text style={styles.title}>Create account</Text>
-        {(error || fieldError) ? (
-          <Text style={styles.error}>{fieldError ?? error ?? ''}</Text>
-        ) : null}
-        <InputField
-          label="Name"
-          value={displayName}
-          onChangeText={setDisplayName}
-          placeholder="Your name"
-          autoCapitalize="words"
-        />
-        <InputField
-          label="Email"
-          value={email}
-          onChangeText={setEmail}
-          placeholder="you@example.com"
-          keyboardType="email-address"
-          autoCapitalize="none"
-          autoCorrect={false}
-        />
-        <InputField
-          label="Password"
-          value={password}
-          onChangeText={setPassword}
-          placeholder="At least 6 characters"
-          secureTextEntry
-        />
-        <PrimaryButton
-          title={loading ? 'Creating account…' : 'Sign up'}
-          onPress={handleSubmit}
-          disabled={loading}
-        />
-        <Text style={styles.link} onPress={() => navigation.navigate('Login')}>
-          Already have an account? Log in
-        </Text>
-      </View>
-    </ScrollView>
+    <KeyboardScreen>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={styles.container}>
+          <Text style={styles.title}>Create account</Text>
+          {(error || fieldError) ? (
+            <Text style={styles.error}>
+              {fieldError ?? error ?? 'Unable to sign up. Please try again.'}
+            </Text>
+          ) : null}
+          <InputField
+            label="Name"
+            value={displayName}
+            onChangeText={setDisplayName}
+            placeholder="Your name"
+            autoCapitalize="words"
+          />
+          <InputField
+            label="Email"
+            value={email}
+            onChangeText={setEmail}
+            placeholder="you@example.com"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+          <InputField
+            label="Password"
+            value={password}
+            onChangeText={setPassword}
+            placeholder="At least 6 characters"
+            secureTextEntry
+          />
+          <PrimaryButton
+            title={loading ? 'Creating account…' : 'Sign up'}
+            onPress={handleSubmit}
+            disabled={loading || !isFormValid}
+          />
+          <Text
+            style={styles.link}
+            onPress={() => navigation.navigate('Login')}
+          >
+            Already have an account? Log in
+          </Text>
+        </View>
+      </ScrollView>
+    </KeyboardScreen>
   );
 }

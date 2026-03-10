@@ -7,9 +7,11 @@ import Meals from '../screens/Meals';
 import Workouts from '../screens/Workouts';
 import Progress from '../screens/Progress';
 import Profile from '../screens/Profile';
+import SettingsScreen from '../screens/Settings';
 import AICoach from '../screens/AICoach';
 import AddFood from '../screens/AddFood';
 import WorkoutLogger from '../screens/WorkoutLogger';
+import GoalSetup from '../screens/GoalSetup';
 import { colors } from '../theme/theme';
 import type { RootStackParamList, MainTabParamList } from '../types';
 
@@ -52,6 +54,8 @@ export default function MainNavigator() {
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="MainTabs" component={MainTabs} />
       <Stack.Screen name="AICoach" component={AICoach} />
+      <Stack.Screen name="Settings" component={SettingsScreen} />
+      <Stack.Screen name="GoalSetup" component={GoalSetup} />
       <Stack.Screen name="AddFood" component={AddFood} />
       <Stack.Screen name="WorkoutLogger" component={WorkoutLogger} />
     </Stack.Navigator>

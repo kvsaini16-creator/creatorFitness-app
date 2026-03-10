@@ -1,0 +1,71 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Utility: require authentication.
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Utility: user-only access based on uid field.
+    function isOwnerByField(resourceData) {
+      return isSignedIn() && resourceData.uid == request.auth.uid;
+    }
+
+    // Utility: allow read/write on a document where the path uid matches auth.uid.
+    function isOwnerByPathUid(uid) {
+      return isSignedIn() && uid == request.auth.uid;
+    }
+
+    // Default: deny everything.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // users/{uid} - profile/basic user info.
+    match /users/{uid} {
+      allow read, write: if isOwnerByPathUid(uid);
+    }
+
+    // goals/{uid} - one goal document per user.
+    match /goals/{uid} {
+      allow read, write: if isOwnerByPathUid(uid);
+    }
+
+    // subscriptions/{uid} - placeholder subscription state per user.
+    match /subscriptions/{uid} {
+      allow read, write: if isOwnerByPathUid(uid);
+    }
+
+    // meals/{mealId} - meal docs contain uid field.
+    match /meals/{mealId} {
+      allow read, write: if isOwnerByField(resource.data);
+    }
+
+    // meal_items/{itemId} - meal items contain uid field.
+    match /meal_items/{itemId} {
+      allow read, write: if isOwnerByField(resource.data);
+    }
+
+    // workouts/{workoutId} - workout docs contain uid field.
+    match /workouts/{workoutId} {
+      allow read, write: if isOwnerByField(resource.data);
+    }
+
+    // workout_entries/{entryId} - workout entries contain uid field.
+    match /workout_entries/{entryId} {
+      allow read, write: if isOwnerByField(resource.data);
+    }
+
+    // progress_entries/{entryId} - daily rollup, includes uid and dateKey.
+    match /progress_entries/{entryId} {
+      allow read, write: if isOwnerByField(resource.data);
+    }
+
+    // ai_messages/{messageId} - AI chat history per user, includes uid and optional conversationId.
+    match /ai_messages/{messageId} {
+      allow read, write: if isOwnerByField(resource.data);
+    }
+  }
+}
+

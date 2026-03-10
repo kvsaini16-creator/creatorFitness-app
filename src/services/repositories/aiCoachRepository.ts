@@ -15,7 +15,8 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { firestore } from '../firebase';
-import { aiCoachApi } from '../api/aiCoach';
+import { aiCoachApi, buildMessagesForApi, type ChatMessage } from '../api/aiCoach';
+import { buildAIUserContext } from '../ai/aiContextBuilder';
 import type { FirestoreAIMessage, AIMessageRole } from '../../types';
 import { success, failure } from '../../types';
 import { nowISO } from '../../utils/dateUtils';
@@ -28,13 +29,62 @@ function notConfigured() {
 
 type Result<T> = { success: true; data: T } | { success: false; error: string };
 
+function toChatMessage(m: FirestoreAIMessage): ChatMessage {
+  return { role: m.role as 'user' | 'assistant', content: m.content };
+}
+
 export const aiCoachRepository = {
+  /**
+   * Send user message: persist to Firestore, call AI, persist assistant reply.
+   * User message is saved before the API call so it is not lost on failure.
+   */
+  sendUserMessage: async (
+    uid: string,
+    userContent: string,
+    conversationId?: string
+  ): Promise<Result<{ reply: string }>> => {
+    const convId = conversationId ?? uid;
+
+    const getRes = await aiCoachRepository.getMessages(uid, convId);
+    const previous = getRes.success ? getRes.data : [];
+
+    const saveUserRes = await aiCoachRepository.saveMessage(uid, {
+      role: 'user',
+      content: userContent,
+      conversationId: convId,
+    });
+    if (!saveUserRes.success) return saveUserRes;
+
+    const history: ChatMessage[] = previous
+      .filter((m) => m.role === 'user' || m.role === 'assistant')
+      .map(toChatMessage);
+
+    // Build concise, best-effort user context for this request.
+    const userContext = await buildAIUserContext(uid);
+
+    const messagesForApi = buildMessagesForApi(history, userContent, userContext);
+
+    const apiRes = await aiCoachApi.sendMessages(messagesForApi);
+    if (!apiRes.success) return apiRes;
+
+    const saveAssistantRes = await aiCoachRepository.saveMessage(uid, {
+      role: 'assistant',
+      content: apiRes.data.reply,
+      conversationId: convId,
+    });
+    if (!saveAssistantRes.success) return saveAssistantRes;
+
+    return success({ reply: apiRes.data.reply });
+  },
+
   sendMessage: async (
     message: string
   ): Promise<
     { success: true; data: { reply: string } } | { success: false; error: string }
   > => {
-    const result = await aiCoachApi.sendMessage(message);
+    const result = await aiCoachApi.sendMessages(
+      buildMessagesForApi([], message)
+    );
     if (!result.success) return failure(result.error);
     return success(result.data);
   },
